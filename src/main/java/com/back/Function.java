@@ -62,5 +62,13 @@ public class Function {
         }
     }
 
+    // 빌드 명령
+    public static void buildDataJson(List<SayList> list) throws IOException {
+        File file = new File(DB_PATH + "data.json");
+        try (Writer writer = new FileWriter(file)) {
+            gson.toJson(list, writer);
+        }
+    }
+
 
 }

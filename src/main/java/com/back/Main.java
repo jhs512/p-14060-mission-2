@@ -101,6 +101,15 @@ public class Main {
 
                 System.out.println(id + "번 명언이 수정되었습니다.");
             }
+
+            else if (cmd.equals("빌드")) {
+                try {
+                    Function.buildDataJson(sayList);
+                    System.out.println("data.json 파일의 내용이 갱신되었습니다.");
+                } catch (IOException e) {
+                    System.out.println("빌드 중 오류 발생 : " + e.getMessage());
+                }
+            }
         }
         sc.close();
     }
