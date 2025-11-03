@@ -1,53 +1,71 @@
 package com.back;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Scanner;
+import java.io.*;
+import java.util.*;
+
 
 public class Main {
+
+    static List<SayList> sayList = new ArrayList<>();
+    static int lastId = 0;
+
     public static void main(String[] args) {
         System.out.println("== 명언 앱 ==");
+
+        try {
+            lastId = Function.loadData(sayList);
+        } catch (IOException e) {
+            System.out.println("데이터 불러오기 실패: " + e.getMessage());
+        }
+
         Scanner sc = new Scanner(System.in);
-        List<SayList> sayList = new ArrayList<>();
-        int number = 1;
 
-        while(true){
+        while (true) {
             System.out.print("명령) ");
+            String cmd = sc.nextLine().trim();
 
-            String cmd = sc.nextLine();
-
-            if (cmd.equals("종료")){
+            if (cmd.equals("종료")) {
                 System.out.println("명언 앱을 종료합니다.");
                 break;
-            } else if (cmd.equals("등록")){
+
+            } else if (cmd.equals("등록")) {
                 System.out.print("명언 : ");
                 String saying = sc.nextLine();
 
                 System.out.print("작가 : ");
                 String author = sc.nextLine();
 
-                sayList.add(new SayList(number, saying, author));
-                System.out.println(number + "번 명언이 등록되었습니다.");
-                number++;
+                int id = ++lastId;
+                SayList newSay = new SayList(id, saying, author);
+                sayList.add(newSay);
 
-            } else if (cmd.equals("목록")){
+                try {
+                    Function.saveSayToFile(newSay);
+                    Function.saveLastId(lastId);
+                } catch (IOException e) {
+                    System.out.println("저장 실패: " + e.getMessage());
+                }
+
+                System.out.println(id + "번 명언이 등록되었습니다.");
+
+            } else if (cmd.equals("목록")) {
                 System.out.println("번호 / 작가 / 명언");
                 System.out.println("--------------------");
-
                 for (int i = sayList.size() - 1; i >= 0; i--) {
                     SayList say = sayList.get(i);
-                    System.out.println(say.id + " / " + say.author + " / " + say.saying  );
+                    System.out.println(say.id + " / " + say.author + " / " + say.saying);
                 }
+
             } else if (cmd.startsWith("삭제?id=")) {
-                String idStr = cmd.substring("삭제?id=".length());
-                int id = Integer.parseInt(idStr);
+                int id = Integer.parseInt(cmd.substring("삭제?id=".length()));
 
                 boolean found = false;
                 for (int i = 0; i < sayList.size(); i++) {
                     SayList say = sayList.get(i);
                     if (say.id == id) {
                         sayList.remove(i);
-                        System.out.println(id +"번 명언이 삭제되었습니다.");
+                        Function.deleteFile(id);
+                        System.out.println(id + "번 명언이 삭제되었습니다.");
                         found = true;
                         break;
                     }
@@ -56,38 +74,43 @@ public class Main {
                 if (!found) {
                     System.out.println(id + "번 명언은 존재하지 않습니다.");
                 }
-            } else if (cmd.startsWith("수정?id=")){
-                String idStr = cmd.substring("수정?id=".length());
-                int id = Integer.parseInt(idStr);
 
-                boolean found = false;
-                for (int i = 0; i < sayList.size(); i++) {
-                    SayList say = sayList.get(i);
-                    if (say.id == id) {
-                        System.out.println("명언(기존) : " +  say.saying);
-                        System.out.print("명언 : ");
-                        String newSay = sc.nextLine();
+            } else if (cmd.startsWith("수정?id=")) {
+                int id = Integer.parseInt(cmd.substring("수정?id=".length()));
 
-                        System.out.println("작가(기존) : " + say.author);
-                        System.out.print("작가 : ");
-                        String newAuthor = sc.nextLine();
+                SayList target = findById(id);
 
-                        say.saying = newSay;
-                        say.author = newAuthor;
-
-                        // System.out.println(id +"번 명언이 수정되었습니다.");
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
+                if (target == null) {
                     System.out.println(id + "번 명언은 존재하지 않습니다.");
+                    continue;
                 }
-                
+
+                System.out.println("명언(기존) : " + target.saying);
+                System.out.print("명언 : ");
+                target.saying = sc.nextLine();
+
+                System.out.println("작가(기존) : " + target.author);
+                System.out.print("작가 : ");
+                target.author = sc.nextLine();
+
+                try {
+                    Function.saveSayToFile(target);
+                } catch (IOException e) {
+                    System.out.println("수정 저장 오류: " + e.getMessage());
+                }
+
+                System.out.println(id + "번 명언이 수정되었습니다.");
             }
         }
-
         sc.close();
     }
+
+    public static SayList findById(int id) {
+        for (SayList s : sayList) {
+            if (s.id == id) return s;
+        }
+        return null;
+    }
+
 }
+
