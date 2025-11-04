@@ -124,6 +124,16 @@ public class Main {
                 for (int i = wiseSayingList.size() - 1; i >= 0; i--) { // 삭제되면 리스트 뒤의 요소들이 앞으로 당겨지므로 뒤에서부터 순회
                     if (wiseSayingList.get(i).id == targetId) {
                         wiseSayingList.remove(i);
+
+                        // 파일 삭제
+                        Path wiseSayingPath = Paths.get(String.valueOf(basePath), "%d.json".formatted(targetId));
+                        if (Files.exists(wiseSayingPath)) {
+                            try {
+                                Files.delete(wiseSayingPath);
+                            } catch (Exception e) {
+                                System.out.println("파일 삭제 실패" + e);
+                            }
+                        }
                         isDeleted = true;
                         break;
                     }
