@@ -147,12 +147,24 @@ public class Main {
                         System.out.println("명언(기존): " + wiseSaying.content);
                         System.out.print("명언 : ");
                         String newContent = sc.nextLine();
-                        wiseSaying.content = newContent;
+                        wiseSaying.content = newContent; // 객체 값 바꾸기
 
                         System.out.println("작가(기존): " + wiseSaying.author);
                         System.out.print("작가 : ");
                         String newAuthor = sc.nextLine();
-                        wiseSaying.author = newAuthor;
+                        wiseSaying.author = newAuthor; // 객체 값 바꾸기
+
+                        // 파일 내용 바꾸기
+                        Path wiseSayingPath = Paths.get(String.valueOf(basePath), "%d.json".formatted(targetId));
+                        File wiseSayingFile = new File(wiseSayingPath.toString());
+                        String json = "{\n  \"id\": %d,\n  \"content\": \"%s\",\n  \"author\": \"%s\"\n}".formatted(targetId, newContent, newAuthor);
+                        try {
+                            FileWriter fileWriter = new FileWriter(wiseSayingFile);
+                            fileWriter.write(json);
+                            fileWriter.close();
+                        } catch (IOException e) {
+                            System.out.println("파일 수정 실패" + e);
+                        }
                         break;
                     }
                 }
