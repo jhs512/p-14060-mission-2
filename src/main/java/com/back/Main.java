@@ -1,5 +1,10 @@
 package com.back;
 
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -36,9 +41,29 @@ public class Main {
                 id++;
                 wiseSayingList.add(new WiseSaying(id, content, author));
                 System.out.println(id + "번 명언이 등록되었습니다.");
-            }
 
-            if (cmd.equals("목록")) {
+                // 명언 정보를 json 파일로 저장
+                Path wiseSayingPath = Paths.get(String.valueOf(basePath), "%d.json".formatted(id));
+                File wiseSayingFile = new File(wiseSayingPath.toString());
+                String json = "{\n  \"id\": %d,\n  \"content\": \"%s\",\n  \"author\": \"%s\"\n}".formatted(id, content, author);
+                try {
+                    FileWriter fileWriter = new FileWriter(wiseSayingFile);
+                    fileWriter.write(json);
+                    fileWriter.close();
+                } catch (IOException e) {
+                    System.out.println("파일 저장 실패" + e);
+                }
+
+                // 가장 마지막에 생성된 명언 번호 저장
+                try {
+                    File idFile = new File(idPath.toString());
+                    FileWriter fileWriter = new FileWriter(idFile);
+                    fileWriter.write(Integer.toString(id));
+                    fileWriter.close();
+                } catch (IOException e) {
+                    System.out.println("파일 저장 실패" + e);
+                }
+            } else if (cmd.equals("목록")) {
                 System.out.println("번호 / 작가 / 명언");
                 System.out.println("----------------------");
                 for (int i = wiseSayingList.size() - 1; i >= 0; i--) {
