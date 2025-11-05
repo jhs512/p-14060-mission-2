@@ -1,28 +1,86 @@
-package org.com;
+package com.back;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.sql.SQLOutput;
 import java.util.Scanner;
 import java.util.*;
 import java.io.*;
 import java.nio.*;
 
-import org.json.simple.JSONArray;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.JSONParser;
-import org.json.simple.parser.ParseException;
+import com.back.WiseSaying;
+
 
 public class Main {
     private static final String BASE_PATH = "C:\\Users\\KIMHS\\Desktop\\devcourse\\db\\wiseSaying";
 
-    public static void main(String[] args) throws IOException, ParseException {
+
+    public static String getJson(WiseSaying ws) {
+        String obj = "{ " + "\n" +
+                "\"id\": " + ws.getId() + " ,\n" +
+                "\"content\": \"" + ws.getContent() + "\",\n" +
+                "\"author\": \"" + ws.getAuthor() + "\"\n" +
+                "}";
+        return obj;
+    }
+
+    public static void fileWrite(File file, String content) {
+        try {
+            file.createNewFile();
+            FileWriter fw = new FileWriter(file);
+            fw.write(content);
+            fw.flush();
+            fw.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static WiseSaying getWiseSaying(int i) {
+        String id = "";
+        String content = "";
+        String author = "";
+
+        try {
+            BufferedReader reader = new BufferedReader(new FileReader(BASE_PATH + "\\" + i +".json"));
+            String line;
+            while((line = reader.readLine()) != null) {
+                if (line.startsWith("\"id\":")) {
+                    id = line.split(":")[1].trim();
+                    id = id.substring(0, id.length() - 1).trim();
+                }
+                if (line.startsWith("\"content\":")) {
+                    content = line.split(":")[1].trim();
+                    content = content.substring(1, content.length() - 2);
+                }
+                else if (line.startsWith("\"author\":")) {
+                    author = line.split(":")[1].trim();
+                    author = author.substring(1, author.length() - 1);
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        WiseSaying wiseSaying = new WiseSaying(Integer.parseInt(id), content, author);
+        return wiseSaying;
+    }
+
+    public static int getLastId() throws IOException {
+        int lastId = 0;
+        BufferedReader reader = new BufferedReader(new FileReader(BASE_PATH + "\\lastId.txt"));
+        String str;
+        while ((str = reader.readLine()) != null) {
+            lastId = Integer.parseInt(str);
+        }
+        return lastId;
+    }
+
+    public static void main(String[] args) throws IOException {
         System.out.println("== 명언 앱 ==");
-        HashMap<Integer, String[]> map = new HashMap<>();
         Scanner sc = new Scanner(System.in);
         int lastId = 0;
-
 
         // 디렉토리 생성
         File dir = new File(BASE_PATH);
@@ -35,11 +93,7 @@ public class Main {
 
         if(!lastIdFileCreated) {
             // 파일 값 가져옴
-            BufferedReader reader = new BufferedReader(new FileReader(BASE_PATH + "\\lastId.txt"));
-            String str;
-            while((str = reader.readLine()) != null) {
-                lastId = Integer.parseInt(str);
-            }
+            lastId = getLastId();
         }
 
         while(true) {
@@ -51,61 +105,36 @@ public class Main {
                 break;
             }
 
-            if (cmd.equals("등록")) {
+            else if (cmd.equals("등록")) {
                 System.out.print("명언 : ");
                 String content = sc.nextLine();
                 System.out.print("작가 : ");
                 String author = sc.nextLine();
-                System.out.println(++lastId + "번 명언이 등록되었습니다.");
+                WiseSaying wiseSaying = new WiseSaying(++lastId, content, author);
+                System.out.println(lastId + "번 명언이 등록되었습니다.");
 
-                JSONObject obj = new JSONObject();
-                obj.put("id", lastId);
-                obj.put("content", content);
-                obj.put("author", author);
-
+                File file = new File(BASE_PATH + "\\" + lastId + ".json");
                 // 파일 생성
-                try {
-                    File f = new File(BASE_PATH + "\\" + lastId + ".json");
-                    f.createNewFile();
+                fileWrite(file, getJson(wiseSaying));
 
-                    FileWriter fw = new FileWriter(f);
-                    fw.write(obj.toJSONString());
-                    fw.flush();
-                    fw.close();
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-
+                File lastFile = new File(BASE_PATH + "\\lastId.txt");
                 // lastIdFile에 lastId로 갱신
-                FileWriter fileWriter = new FileWriter(BASE_PATH + "\\lastId.txt", false);
-                fileWriter.write(String.valueOf(lastId));
-                fileWriter.close();
+                fileWrite(lastFile, String.valueOf(lastId));
             }
 
-            if (cmd.equals("목록")) {
+            else if (cmd.equals("목록")) {
                 System.out.println("번호 / 작가 / 명연");
                 System.out.println("-----------------");
-
                 for(int i = 1; i <= lastId; i++) {
-                    JSONParser parser = new JSONParser();
-                    try {
-                        FileReader fr = new FileReader(BASE_PATH + "\\" + i +".json");
-                        JSONObject jsonObject = (JSONObject) parser.parse(fr);
-
-                        Long id = (Long) jsonObject.get("id");
-                        String content = (String) jsonObject.get("content");
-                        String author = (String) jsonObject.get("author");
-                        System.out.println( id + " / " + author + " / " + content);
-                    } catch (FileNotFoundException e) {
-                        // 삭제된 파일은 무시
-                    } catch (ParseException e) {
-                        e.printStackTrace();
+                    File f = new File(BASE_PATH + "\\" + i +".json");
+                    if(f.exists()) {
+                        WiseSaying ws = getWiseSaying(i);
+                        System.out.println( ws.getId() + " / " + ws.getAuthor() + " / " + ws.getContent());
                     }
                 }
             }
 
-            if (cmd.startsWith("삭제?id=")) {
+            else if (cmd.startsWith("삭제?id=")) {
                 int id = Integer.parseInt(cmd.substring(6));
 
                 File file = new File(BASE_PATH + "\\" + id + ".json");
@@ -119,31 +148,22 @@ public class Main {
                 }
             }
 
-            if (cmd.startsWith("수정?id=")) {
+            else if (cmd.startsWith("수정?id=")) {
                 int id = Integer.parseInt(cmd.substring(6));
                 File file = new File(BASE_PATH + "\\" + id + ".json");
-                JSONParser parser = new JSONParser();
-
                 if(file.exists()) {
-                    FileReader fr = new FileReader(BASE_PATH + "\\" + id + ".json");
-
-                    JSONObject jsonObject = (JSONObject) parser.parse(fr);
-                    System.out.println("명언(기존) : " + jsonObject.get("content"));
+                    WiseSaying ws = getWiseSaying(id);
+                    System.out.println("명언(기존) : " + ws.getContent());
                     System.out.print("명언 : ");
                     String newContent = sc.nextLine();
-                    System.out.println("작가(기존) : " + jsonObject.get("author"));
+                    System.out.println("작가(기존) : " + ws.getAuthor());
                     System.out.print("작가 : ");
                     String newAuthor = sc.nextLine();
 
-                    jsonObject.put("content", newContent);
-                    jsonObject.put("author", newAuthor);
+                    ws = new WiseSaying(id, newContent, newAuthor);
 
                     // 파일에 저장
-                    try (FileWriter fw = new FileWriter(file)) {
-                        fw.write(jsonObject.toJSONString());
-                        fw.flush();
-                    }
-
+                    fileWrite(file, getJson(ws));
                 }
                 else {
                     System.out.println(id + "번 명언이 존재하지 않습니다.");
@@ -152,53 +172,23 @@ public class Main {
 
             // 9단계 완성
 
-            if (cmd.equals("빌드")) {
-                JSONArray jArray = new JSONArray();
-
-                for(int i = 1; i <= lastId; i++) {
-                    JSONParser parser = new JSONParser();
-                    try {
-                        FileReader fr = new FileReader(BASE_PATH + "\\" + i +".json");
-                        JSONObject jsonObject = (JSONObject) parser.parse(fr);
-
-                        Long id = (Long) jsonObject.get("id");
-                        String content = (String) jsonObject.get("content");
-                        String author = (String) jsonObject.get("author");
-
-                        jsonObject.put("id", id);
-                        jsonObject.put("content", content);
-                        jsonObject.put("author", author);
-
-                        jArray.add(jsonObject);
-
-
-
-                    } catch (FileNotFoundException e) {
-                        // 삭제된 파일은 무시
-                    } catch (ParseException e) {
-                        e.printStackTrace();
+            else if (cmd.equals("빌드")) {
+                String result = "[ \n";
+                for (int i = 1; i <= lastId; i++) {
+                    File file = new File(BASE_PATH + "\\" + i + ".json");
+                    if (file.exists()) {
+                        WiseSaying ws = getWiseSaying(i);
+                        String str = getJson(ws);
+                        result += str + "\n";
                     }
-
                 }
-                // data.json 만들어서 넣기
-                try {
-                    File f = new File(BASE_PATH + "\\" + "data.json");
-                    if(!f.exists()) {
-                        f.createNewFile();
-                    }
-
-                    FileWriter fw = new FileWriter(f);
-                    fw.write(jArray.toJSONString());
-                    fw.flush();
-                    fw.close();
-
-                    System.out.println("data.json 파일의 내용이 갱신되었습니다.");
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+                result += "] \n";
+                File f = new File(BASE_PATH + "\\" + "data.json");
+                fileWrite(f, result);
             }
         }
+
+
 
     }
 }
