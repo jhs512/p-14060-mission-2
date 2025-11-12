@@ -116,7 +116,8 @@ public class Main {
                 }
             } else if (cmd.startsWith("삭제?id=")) {
                 // id 파악
-                int targetId = Integer.parseInt(cmd.substring(6));
+                String[] cmdBits = cmd.split("=", 2);
+                int targetId = Integer.parseInt(cmdBits[1]);
 
                 boolean isDeleted = false;
 
@@ -149,7 +150,9 @@ public class Main {
                 // 탐색 여부
                 boolean isFound = false;
                 // id 파악
-                int targetId = Integer.parseInt(cmd.substring(6));
+                String[] cmdBits = cmd.split("=", 2);
+                int targetId = Integer.parseInt(cmdBits[1]);
+                
                 // 해당 id에 해당하는 리스트 원소가 있으면 수정
                 for (WiseSaying wiseSaying : wiseSayingList) {
                     if (wiseSaying.id == targetId) {
