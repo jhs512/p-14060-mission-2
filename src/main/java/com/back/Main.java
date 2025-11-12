@@ -117,7 +117,19 @@ public class Main {
             } else if (cmd.startsWith("삭제?id=")) {
                 // id 파악
                 String[] cmdBits = cmd.split("=", 2);
-                int targetId = Integer.parseInt(cmdBits[1]);
+                if (cmdBits.length < 2 || cmdBits[1].isEmpty()) {
+                    System.out.println("id를 입력해주세요.");
+                    continue; // 다시 반복문(명령어 입력)으로 돌아감
+                }
+
+                int targetId;
+
+                try {
+                    targetId = Integer.parseInt(cmdBits[1]);
+                } catch (NumberFormatException e) {
+                    System.out.println("id는 반드시 숫자여야 합니다.");
+                    continue; // 다시 반복문(명령어 입력)으로 돌아감
+                }
 
                 boolean isDeleted = false;
 
@@ -151,8 +163,20 @@ public class Main {
                 boolean isFound = false;
                 // id 파악
                 String[] cmdBits = cmd.split("=", 2);
-                int targetId = Integer.parseInt(cmdBits[1]);
-                
+                if (cmdBits.length < 2 || cmdBits[1].isEmpty()) {
+                    System.out.println("id를 입력해주세요.");
+                    continue; // 다시 반복문(명령어 입력)으로 돌아감
+                }
+
+                int targetId;
+
+                try {
+                    targetId = Integer.parseInt(cmdBits[1]);
+                } catch (NumberFormatException e) {
+                    System.out.println("id는 반드시 숫자여야 합니다.");
+                    continue; // 다시 반복문(명령어 입력)으로 돌아감
+                }
+
                 // 해당 id에 해당하는 리스트 원소가 있으면 수정
                 for (WiseSaying wiseSaying : wiseSayingList) {
                     if (wiseSaying.id == targetId) {
